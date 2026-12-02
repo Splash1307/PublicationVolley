@@ -865,6 +865,23 @@ window.addEventListener('popstate',()=>{ $('plView').hidden=true; depth=Math.max
   if(id==='serClose'&&series) toast('Série gardée : reprends-la depuis la page Matchs');
   if(depth>0) history.back(); else route('accueil'); },true));
 route(location.hash&&location.hash!=='#studio'?location.hash.slice(1):'accueil'); // l'appli s'ouvre sur l'accueil (ou la page demandée)
+// ---------- mise à jour automatique ----------
+// Chaque déploiement publie version.json. Quand on revient dans l'appli (ou toutes les 10 min), on compare :
+// sur une page sans travail en cours (accueil, matchs, planning, écran du code) on recharge tout de suite,
+// sinon (studio, série) un bandeau propose « Mettre à jour » pour ne rien perdre.
+{ const mine=(document.querySelector('meta[name=app-version]')||{}).content||'dev'; let pending=false, last=0;
+  const safe=()=>document.documentElement.classList.contains('locked')||['accueil','matchs','planning'].includes(pageNow());
+  const apply=()=>{ if(safe()) location.reload(); else $('updBar').hidden=false; };
+  async function check(force){ if(mine==='dev'||document.hidden) return; if(pending){ apply(); return; }
+    if(!force&&Date.now()-last<60000) return; last=Date.now();
+    try{ const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const v=(await r.json()).v;
+      if(v&&v!==mine){ pending=true; apply(); } }catch(e){} }
+  $('updGo').addEventListener('click',()=>{ store(); location.reload(); });
+  document.addEventListener('visibilitychange',()=>check());
+  window.addEventListener('pageshow',e=>{ if(e.persisted) check(true); });
+  window.addEventListener('focus',()=>check());
+  window.addEventListener('hashchange',()=>{ if(pending&&safe()) location.reload(); });
+  setInterval(()=>check(true),10*60000); setTimeout(()=>check(true),3000); }
 (async()=>{ const all=await idb.all(); for(const k in all) if(!k.startsWith('__')) teamPhotos[k]=all[k]; drawResume(); drawTeams(); await loadClubLogo(); await loadOpp(); render();
   try{ await Promise.all([document.fonts.load('100px Anton'),document.fonts.load("600 40px 'Barlow Condensed'")]); }catch(e){} render(); })();
 }
