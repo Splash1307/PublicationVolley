@@ -626,7 +626,7 @@ async function showItem(i){ series.i=i; const it=series.items[i];
   $('serDef').hidden=!hasDef; $('serNoDef').hidden=hasDef;
   $('serDef').setAttribute('aria-pressed',!it.snap.matchPhoto); $('serImp').classList.toggle('on',!!it.snap.matchPhoto);
   $('serSkip').textContent=it.skip?'Reprendre ce match':'Ignorer ce match'; $('serStep1').classList.toggle('skipped',it.skip);
-  $('serBackBtn').hidden=i===0; $('serNext').textContent=i===series.items.length-1?'Voir tout':'Suivant'; saveSeries(); }
+  $('serEdit').disabled=!!it.skip; $('serBackBtn').hidden=i===0; $('serNext').textContent=i===series.items.length-1?'Voir tout':'Suivant'; saveSeries(); }
 $('serDef').addEventListener('click',async()=>{ matchPhoto=null; adjPhoto=null; await render(); series.items[series.i].snap=takeSnap(); await showItem(series.i); });
 $('serFile').addEventListener('change',async e=>{ const f=e.target.files[0]; if(!f) return; matchPhoto=await img(await shrink(f,1920)); adj={z:1,dx:0,dy:0}; e.target.value=''; await showItemRefresh(); });
 async function showItemRefresh(){ const it=series.items[series.i]; adjPhoto=await currentPhoto(); it.snap=takeSnap(); await showItem(series.i); }
@@ -653,12 +653,16 @@ $('sCopy').addEventListener('click',()=>{ if($('sText').value.trim()) copyText($
 document.querySelectorAll('[data-sfmt]').forEach(b=>b.addEventListener('click',()=>{ H=+b.dataset.sfmt; document.querySelectorAll('[data-fmt]').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.fmt===H)); overview(); }));
 $('serBack').addEventListener('click',()=>{ showStep(1); showItem(0); });
 // retoucher un visuel dans le studio, puis revenir à la série
-$('serGrid').addEventListener('click',async e=>{ const b=e.target.closest('.sthumb'); if(!b) return; const k=+b.dataset.k;
-  series.editing=k; $('series').hidden=true; document.body.classList.remove('noscroll');
+// from = 1 : depuis le pas-à-pas (« Modifier »), on y revient ; sinon depuis la vue d'ensemble
+async function editItem(k,from){ series.editing=k; series.editFrom=from; $('series').hidden=true; document.body.classList.remove('noscroll');
   await restoreSnap(series.items[k].snap); await render(); curMatch=series.items[k].m; regenDesc();
-  $('serBarN').textContent=`${series.items.filter(x=>!x.skip).indexOf(series.items[k])+1} / ${series.items.filter(x=>!x.skip).length}`; $('serBar').hidden=false; window.scrollTo({top:0,behavior:'smooth'}); });
-$('serReturn').addEventListener('click',()=>{ if(!series||series.editing==null) return; series.items[series.editing].snap=takeSnap(); series.editing=null;
-  activeText=null; adjusting=false; drawTextList(); syncMoveUI(); $('serBar').hidden=true; $('series').hidden=false; document.body.classList.add('noscroll'); overview(); });
+  const live=series.items.filter(x=>!x.skip);
+  $('serBarN').textContent=from===1?`${k+1} / ${series.items.length}`:`${live.indexOf(series.items[k])+1} / ${live.length}`; $('serBar').hidden=false; window.scrollTo({top:0,behavior:'smooth'}); }
+$('serGrid').addEventListener('click',e=>{ const b=e.target.closest('.sthumb'); if(b) editItem(+b.dataset.k,2); });
+$('serEdit').addEventListener('click',()=>{ if(series&&!series.items[series.i].skip) editItem(series.i,1); });
+$('serReturn').addEventListener('click',()=>{ if(!series||series.editing==null) return; series.items[series.editing].snap=takeSnap(); series.editing0=series.editing; series.editing=null;
+  activeText=null; adjusting=false; drawTextList(); syncMoveUI(); $('serBar').hidden=true; $('series').hidden=false; document.body.classList.add('noscroll');
+  const k=series.editing0, from=series.editFrom; series.editFrom=null; if(from===1){ showStep(1); showItem(k); } else overview(); });
 $('serClose').addEventListener('click',()=>{ saveSeries(); $('series').hidden=true; document.body.classList.remove('noscroll'); series=null; toast('Série gardée : reprends-la depuis la page Matchs'); });
 // tout télécharger : partage groupé sur téléphone (→ Photos), .zip sur ordinateur
 $('serAll').addEventListener('click',()=>{ const live=series.items.filter(x=>!x.skip&&x.blob); if(!live.length) return; copyForShare($('sText').value);
