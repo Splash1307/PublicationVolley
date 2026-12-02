@@ -1,4 +1,4 @@
-# Studio posts · Les Griffons
+# Studio Griffons
 
 Petit site statique pour créer les visuels Instagram du club (résultat ou jour de match),
 en format post 4:5 ou story, puis les télécharger en JPG.
