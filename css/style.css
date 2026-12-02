@@ -401,3 +401,7 @@ body.on-page .wrap,body.on-page .top,body.on-page .serbar{visibility:hidden}
 .pvfoot .seg{margin:0;min-width:240px}
 .pvfoot #pvSave{min-height:46px;padding:0 22px}
 @media(max-width:600px){ .pvnav{position:absolute;top:50%;transform:translateY(-50%);width:38px;height:56px;background:rgba(0,0,0,.45)} #pvPrev{left:6px} #pvNext{right:6px} .pvstage{position:relative} .pvfoot{flex-direction:column;align-items:stretch} .pvfoot .seg{min-width:0} }
+
+/* bandeau « nouvelle version » */
+.updbar{position:fixed;left:50%;transform:translateX(-50%);bottom:max(16px,env(safe-area-inset-bottom));z-index:95;display:flex;align-items:center;gap:12px;padding:10px 10px 10px 16px;border-radius:14px;background:var(--navy,#112f49);color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.35);font-weight:600;font-size:14px;width:max-content;max-width:calc(100% - 32px)}
+.updbar .main{min-height:40px;padding:0 14px;white-space:nowrap}
