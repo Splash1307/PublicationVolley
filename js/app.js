@@ -840,8 +840,12 @@ function drawJdBank(){ const picks=jd.picks[jd.m.code];
     +`<label class="jdimp"><b>+</b>Importer<input type="file" id="jdFile" accept="image/*"></label>`; }
 // ---- dessin ----
 function jdText(t,x,y,size,font,color,align='center',maxW=980){ jx.save(); jx.fillStyle=color; jx.textAlign=align; let s=size; do{ jx.font=font.replace('#',s); if(jx.measureText(t).width<=maxW) break; s-=2; }while(s>14); jx.fillText(t,x,y); jx.restore(); return s; }
+// un logo dont les 4 coins sont opaques a son propre fond (souvent un carré blanc)
+function jdSquare(im){ if(im._sq!=null) return im._sq; try{ const c=document.createElement('canvas'); c.width=c.height=20; const x=c.getContext('2d'); x.drawImage(im,0,0,20,20);
+  const d=x.getImageData(0,0,20,20).data, a=(i,j)=>d[(j*20+i)*4+3]; im._sq=[a(0,0),a(19,0),a(0,19),a(19,19)].every(v=>v>200); }catch(e){ im._sq=false; } return im._sq; }
 function jdCircleLogo(im,cx,cy,r,fallback){ jx.save(); jx.shadowColor='rgba(0,0,0,.4)'; jx.shadowBlur=26; jx.shadowOffsetY=10; jx.fillStyle='#fff'; jx.beginPath(); jx.arc(cx,cy,r,0,Math.PI*2); jx.fill(); jx.restore();
-  if(im){ const k=Math.min(r*1.62/im.width,r*1.62/im.height); jx.drawImage(im,cx-im.width*k/2,cy-im.height*k/2,im.width*k,im.height*k); }
+  if(im){ jx.save(); jx.beginPath(); jx.arc(cx,cy,r-3,0,Math.PI*2); jx.clip(); // logo sur fond carré : il remplit le rond (coins coupés), sinon il tient dedans
+    const k=jdSquare(im)?Math.max((r-3)*2/im.width,(r-3)*2/im.height):Math.min(r*1.62/im.width,r*1.62/im.height); jx.drawImage(im,cx-im.width*k/2,cy-im.height*k/2,im.width*k,im.height*k); jx.restore(); }
   else { const ini=(fallback||'?').split(/[\s\-/]+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase(); jx.save(); jx.textBaseline='middle'; jdText(ini,cx,cy+4,r,'#px Anton',C.navy,'center',r*1.5); jx.restore(); } }
 function jdPill(x,y,w,h,text,bg,fg,size,border){ jx.save(); jx.beginPath(); jx.roundRect(x,y,w,h,16); if(border){ jx.lineWidth=4; jx.strokeStyle='#fff'; jx.stroke(); } else { jx.fillStyle=bg; jx.fill(); }
   jx.fillStyle=fg; jx.textAlign='center'; jx.textBaseline='middle'; jx.font=`${size}px Anton`; jx.fillText(text,x+w/2,y+h/2+2); jx.restore(); }
