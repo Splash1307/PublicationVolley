@@ -157,6 +157,10 @@
       <svg viewBox="0 0 24 24" width="44" height="44" aria-hidden="true"><path fill="currentColor" d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 16H5V10h14v10zM7 12h4v2H7zm0 4h4v2H7zm6-4h4v2h-4zm0 4h4v2h-4z"/></svg>
       <span><b>Planning</b><small>Matchs à venir du week-end : une image par jour</small></span>
     </button>
+    <button type="button" class="hcard jdm" id="homeJdm">
+      <svg viewBox="0 0 24 24" width="44" height="44" aria-hidden="true"><path fill="currentColor" d="M3 10v4a1 1 0 0 0 1 1h2l4 4V5L6 9H4a1 1 0 0 0-1 1zm13.5 2A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>
+      <span><b>Jour de match</b><small>Une story par match à domicile, avec les joueurs détourés</small></span>
+    </button>
     <button type="button" class="ghost homeblank" id="homeBlank">+ Publication vierge</button>
   </div>
 </div>
@@ -176,6 +180,32 @@
       <div class="drow"><input type="checkbox" id="plTags" checked hidden><span class="sp"></span><button type="button" id="plAgain">Autre version</button><button type="button" id="plCopy" class="main">Copier</button></div>
     </div>
     <div class="sernav pl"><button type="button" id="plAll" class="main">Tout télécharger</button></div>
+  </div>
+</div>
+<div class="sheet" id="jdm" role="dialog" aria-modal="true" aria-labelledby="jdTitle" hidden>
+  <div class="sheet-in">
+    <div class="sheet-head">
+      <img src="assets/logos/griffons.webp" alt="" width="40" height="40">
+      <h2 id="jdTitle">Jour de match</h2>
+    </div>
+    <div class="plnav"><button type="button" id="jdPrev" aria-label="Week-end précédent">‹</button><b id="jdWeek"></b><button type="button" id="jdNext" aria-label="Week-end suivant">›</button></div>
+    <div class="jdlist" id="jdList"></div>
+    <div class="jdedit" id="jdEdit" hidden>
+      <div class="jdstage"><canvas id="jdCanvas" width="1080" height="1920" aria-label="Aperçu de la story"></canvas></div>
+      <div class="jdside">
+        <p class="small jdhint">Glisse un joueur pour le déplacer. Pince avec deux doigts (ou molette) pour l'agrandir.</p>
+        <div class="jdtools"><button type="button" id="jdSmaller" aria-label="Plus petit">−</button><button type="button" id="jdBigger" aria-label="Plus grand">+</button><button type="button" id="jdReset" class="ghost">Replacer</button></div>
+        <h3 class="jdh">Joueurs <small>(1 ou 2 photos)</small></h3>
+        <div class="jdbank" id="jdBank"></div>
+        <p class="small" id="jdNoBank" hidden>Pas encore de photos détourées pour cette équipe : importe un PNG sans fond (ou une photo normale).</p>
+        <div class="desc">
+          <h3>Description de la story</h3>
+          <textarea id="jdText" rows="8" aria-label="Description"></textarea>
+          <div class="drow"><input type="checkbox" id="jdTags" checked hidden><span class="sp"></span><button type="button" id="jdAgain">Autre version</button><button type="button" id="jdCopy" class="main">Copier</button></div>
+        </div>
+        <div class="sernav pl"><button type="button" id="jdSave" class="main">Télécharger la story</button></div>
+      </div>
+    </div>
   </div>
 </div>
 <div class="plview" id="plView" role="dialog" aria-modal="true" aria-label="Aperçu du visuel" hidden>

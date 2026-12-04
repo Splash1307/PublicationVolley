@@ -112,5 +112,24 @@
     return out.join('\n');
   }
 
-  window.Description = { caption, planning };
+  // description d'une story « jour de match » : {team, opp, date, heure, salle, cup}
+  function jourDeMatch(m, opt = {}) {
+    const r = rng(opt.seed || 1), out = [];
+    const h = (m.heure || '').replace(':', 'h').replace(/h00$/, 'h'), soir = (m.heure || '') >= '18:00';
+    const quand = soir ? 'ce soir' : 'aujourd\'hui';
+    out.push(pick(r, ['🔥 JOUR DE MATCH 🔥', '🏐 C\'EST JOUR DE MATCH ! 🏐', '📣 MATCH DAY 📣']));
+    out.push('');
+    out.push(pick(r, [`Notre équipe ${m.team} reçoit ${m.opp} ${quand} ! 💪`, `${m.team.replace(/^./, c => c.toUpperCase())} vs ${m.opp} : rendez-vous ${quand} ! 🏐`, `Grosse affiche ${quand} pour notre équipe ${m.team} face ${fa(m.opp)} ! 🔥`]));
+    if (m.cup) out.push(`🏆 ${m.cup}`);
+    out.push('');
+    out.push(`📅 ${dayText(m.date).replace(/^./, c => c.toUpperCase())}`);
+    out.push(`⏰ ${h}`);
+    out.push(`📍 ${m.salle || 'Salle Omega'}, Aizenay`);
+    out.push('');
+    out.push(pick(r, ['Venez nombreux nous encourager ! 💙💛', 'On compte sur vous pour mettre l\'ambiance ! 📣💙💛', 'Venez nombreux remplir les tribunes ! 💙💛']));
+    if (opt.tags) { out.push(''); out.push(TAGS); }
+    return out.join('\n');
+  }
+
+  window.Description = { caption, planning, jourDeMatch };
 })();
