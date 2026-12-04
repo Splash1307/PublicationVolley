@@ -795,6 +795,125 @@ async function planZip(files){ if(files.length===1){ saveBlob(files[0]); return;
   const u=URL.createObjectURL(zipStore(z)); const a=document.createElement('a'); a.href=u; a.download=`planning-${plan.weeks[plan.w].key}.zip`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),8000); toast(`${files.length} visuels téléchargés (.zip)`); }
 function saveBlob(file){ const u=URL.createObjectURL(file); const a=document.createElement('a'); a.href=u; a.download=file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),4000); }
 
+// ---------- jour de match ----------
+// Une story 1080×1920 par match à domicile : « MATCH DAY » en contour, 1 ou 2 joueurs détourés,
+// puis « JOUR DE MATCH », les deux logos, l'équipe et la date / l'heure / la salle.
+// Banque de joueurs détourés par équipe (assets/joueurs/…) + photos importées (gardées sur le téléphone).
+const JDM_BANK={'regionale masculine':{dir:'assets/joueurs/regionale-masculine/',n:13}};
+const JH=1920, jcv=$('jdCanvas'), jx=jcv.getContext('2d');
+let jd=null; // {weeks, w, m, picks:{code:[{key,cx,bottom,h}]}, act, seed, bank:[{key,src}], imgs:{key:Image}, logos:{}}
+const bankKey=t=>norm(t).trim();
+const jdSeed=s=>{ let h=0; for(const ch of String(s)) h=(h*31+ch.charCodeAt(0))>>>0; return h; };
+function jdWeeks(){ return buildWeeks().map(w=>({key:w.key,list:w.days.flatMap(d=>d.matches.filter(m=>m.domicile))})).filter(w=>w.list.length); }
+async function openJdm(){ $('jdm').hidden=false; openResults(false); openHome(false); document.body.classList.add('noscroll');
+  if(!results){ $('jdWeek').textContent='Chargement…'; $('jdPrev').disabled=$('jdNext').disabled=true; $('jdList').innerHTML='<p class="small">Chargement des matchs…</p>'; $('jdEdit').hidden=true; await loadResults(); }
+  if(!clubLogo) await loadClubLogo();
+  jd={weeks:jdWeeks(),w:0,m:null,picks:(jd&&jd.picks)||{},act:0,seed:1,bank:[],imgs:(jd&&jd.imgs)||{},logos:(jd&&jd.logos)||{}}; drawJdList(); }
+function drawJdList(){ const w=jd.weeks[jd.w]; $('jdWeek').textContent=w?wkLabel(w.key):'Aucun match à domicile';
+  $('jdPrev').disabled=jd.w<=0; $('jdNext').disabled=jd.w>=jd.weeks.length-1;
+  if(!w){ $('jdList').innerHTML='<p class="small">Aucun match à domicile à venir pour le moment.</p>'; $('jdEdit').hidden=true; return; }
+  const fd=d=>new Date(d+'T12:00').toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'});
+  $('jdList').innerHTML=w.list.map(m=>`<button type="button" class="jdm-m" data-code="${esc(m.code)}" aria-pressed="${!!(jd.m&&jd.m.code===m.code)}"><b class="hr">${esc(hh(m.heure))}</b><span><b>${esc(m.team)}</b><small>${esc(fd(m.date))} · vs ${esc(m.opp)}</small></span>${m.logo?`<img src="${esc(m.logo)}" alt="">`:''}</button>`).join('');
+  if(!jd.m||!w.list.some(m=>m.code===jd.m.code)) selectJdMatch(w.list[0],true); }
+async function jdLoad(src){ if(!jd.imgs[src]) jd.imgs[src]=await img(src); return jd.imgs[src]; }
+async function jdBankFor(team){ const b=JDM_BANK[bankKey(team)], out=[];
+  if(b) for(let i=1;i<=b.n;i++){ const src=b.dir+String(i).padStart(2,'0')+'.webp'; out.push({key:src,src}); }
+  const pre=`__jdm:${slug(team)}:`, all=await idb.all(); for(const k in all) if(k.startsWith(pre)) out.push({key:k,src:all[k],own:1});
+  return out; }
+// placement par défaut : un joueur centré, ou deux côte à côte
+function jdPlace(list){ return list.map((p,i)=>{ const im=jd.imgs[p.src]; if(!im) return null; const r=im.width/im.height;
+  const [cx,bottom,mw,mh]=list.length===1?[540,1430,1150,1150]:(i===0?[290,1390,620,1100]:[790,1430,620,1150]);
+  const h=Math.min(mh,mw/r); return {key:p.key,src:p.src,cx,bottom,h}; }).filter(Boolean); }
+async function selectJdMatch(m,quiet){ jd.m=m; document.querySelectorAll('.jdm-m').forEach(b=>b.setAttribute('aria-pressed',b.dataset.code===m.code));
+  $('jdEdit').hidden=false; jd.bank=await jdBankFor(m.team); $('jdNoBank').hidden=jd.bank.some(p=>!p.own);
+  if(!jd.picks[m.code]){ const first=jd.bank.filter(p=>!p.own); let p=[];
+    if(first.length){ const k=jdSeed(m.code)%first.length; await jdLoad(first[k].src); p=jdPlace([first[k]]); }
+    jd.picks[m.code]=p; }
+  for(const p of jd.picks[m.code]) await jdLoad(p.src);
+  if(m.logo&&!jd.logos[m.logo]) jd.logos[m.logo]=await img(m.logo);
+  try{ await document.fonts.load('100px Anton'); await document.fonts.load("700 40px 'Barlow Condensed'"); }catch(e){}
+  jd.act=Math.max(0,jd.picks[m.code].length-1); jd.seed=1; drawJdBank(); drawJd(); regenJdDesc();
+  if(!quiet) $('jdEdit').scrollIntoView({behavior:'smooth',block:'start'}); }
+function drawJdBank(){ const picks=jd.picks[jd.m.code];
+  $('jdBank').innerHTML=jd.bank.map(p=>{ const n=picks.findIndex(x=>x.key===p.key);
+    return `<button type="button" class="jdth" data-k="${esc(p.key)}" aria-pressed="${n>=0}" aria-label="Photo de joueur${n>=0?' (choisie)':''}"><img src="${esc(p.src)}" alt="" loading="lazy">${n>=0?`<i>${n+1}</i>`:''}${p.own?`<span class="x" data-del="${esc(p.key)}" role="button" aria-label="Supprimer cette photo">✕</span>`:''}</button>`; }).join('')
+    +`<label class="jdimp"><b>+</b>Importer<input type="file" id="jdFile" accept="image/*"></label>`; }
+// ---- dessin ----
+function jdText(t,x,y,size,font,color,align='center',maxW=980){ jx.save(); jx.fillStyle=color; jx.textAlign=align; let s=size; do{ jx.font=font.replace('#',s); if(jx.measureText(t).width<=maxW) break; s-=2; }while(s>14); jx.fillText(t,x,y); jx.restore(); return s; }
+function jdCircleLogo(im,cx,cy,r,fallback){ jx.save(); jx.shadowColor='rgba(0,0,0,.4)'; jx.shadowBlur=26; jx.shadowOffsetY=10; jx.fillStyle='#fff'; jx.beginPath(); jx.arc(cx,cy,r,0,Math.PI*2); jx.fill(); jx.restore();
+  if(im){ const k=Math.min(r*1.62/im.width,r*1.62/im.height); jx.drawImage(im,cx-im.width*k/2,cy-im.height*k/2,im.width*k,im.height*k); }
+  else { const ini=(fallback||'?').split(/[\s\-/]+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase(); jx.save(); jx.textBaseline='middle'; jdText(ini,cx,cy+4,r,'#px Anton',C.navy,'center',r*1.5); jx.restore(); } }
+function jdPill(x,y,w,h,text,bg,fg,size,border){ jx.save(); jx.beginPath(); jx.roundRect(x,y,w,h,16); if(border){ jx.lineWidth=4; jx.strokeStyle='#fff'; jx.stroke(); } else { jx.fillStyle=bg; jx.fill(); }
+  jx.fillStyle=fg; jx.textAlign='center'; jx.textBaseline='middle'; jx.font=`${size}px Anton`; jx.fillText(text,x+w/2,y+h/2+2); jx.restore(); }
+const shortTeam=t=>t.replace(/Masculine/i,'Masc.').replace(/Féminine/i,'Fém.').replace(/Départementale/i,'Dép.');
+function drawJd(){ const m=jd.m; if(!m) return; const picks=jd.picks[m.code]||[];
+  const g=jx.createRadialGradient(540,864,0,540,864,830); g.addColorStop(0,'#2a6f9c'); g.addColorStop(1,'#0b2236'); jx.fillStyle=g; jx.fillRect(0,0,W,JH);
+  jx.save(); jx.globalAlpha=.05; jx.strokeStyle='#fff'; jx.lineWidth=4; for(let i=0;i<W+JH;i+=60){ jx.beginPath(); jx.moveTo(i,0); jx.lineTo(i-JH*.47,JH); jx.stroke(); } jx.restore();
+  // MATCH DAY en contour
+  jx.save(); jx.textAlign='center'; let s=330; do{ jx.font=`${s}px Anton`; if(jx.measureText('MATCH').width<=920) break; s-=6; }while(s>120);
+  const y1=220+s*.86, y2=y1+s*.92; jx.lineJoin='round'; jx.lineWidth=5; jx.strokeStyle='#fff'; jx.fillStyle='rgba(255,255,255,.10)';
+  [['MATCH',y1],['DAY',y2]].forEach(([t,y])=>{ jx.fillText(t,540,y); jx.strokeText(t,540,y); }); jx.restore();
+  // joueurs
+  jd.boxes=[]; picks.forEach((p,i)=>{ const im=jd.imgs[p.src]; if(!im) return; const h=p.h, w=h*im.width/im.height, x=p.cx-w/2, y=p.bottom-h;
+    jx.drawImage(im,x,y,w,h); jd.boxes[i]={x,y,w,h}; });
+  // fondu bas
+  const f=jx.createLinearGradient(0,1160,0,1403); f.addColorStop(0,'rgba(11,34,54,0)'); f.addColorStop(1,'#0b2236'); jx.fillStyle=f; jx.fillRect(0,1160,W,243); jx.fillStyle='#0b2236'; jx.fillRect(0,1402,W,JH-1402);
+  // JOUR DE MATCH
+  jx.save(); let ts=136; do{ jx.font=`${ts}px Anton`; if(jx.measureText('JOUR DE MATCH').width<=960) break; ts-=4; }while(ts>60);
+  const a='JOUR DE ', wa=jx.measureText(a).width, wt=jx.measureText(a+'MATCH').width, x0=540-wt/2; jx.textAlign='left'; jx.shadowColor='rgba(0,0,0,.35)'; jx.shadowBlur=18;
+  jx.fillStyle='#fff'; jx.fillText(a,x0,1372); jx.fillStyle=C.yel; jx.fillText('MATCH',x0+wa,1372); jx.restore();
+  // logos
+  jdCircleLogo(clubLogo,395,1475,65,'Griffons'); jdCircleLogo(m.logo&&jd.logos[m.logo],685,1475,65,m.opp);
+  jx.save(); jx.textBaseline='middle'; jdText('VS',540,1480,66,'#px Anton',C.yel); jx.restore();
+  // équipe · adversaire
+  jdText(`${shortTeam(m.team)} · ${m.opp}`.toUpperCase(),540,1600,42,"700 #px 'Barlow Condensed'",C.sky,'center',1000);
+  // date · heure · salle
+  const x=new Date(m.date+'T12:00'), parts=[[`${['DIM.','LUN.','MAR.','MER.','JEU.','VEN.','SAM.'][x.getDay()]} ${String(x.getDate()).padStart(2,'0')}/${String(x.getMonth()+1).padStart(2,'0')}`,'#fff',C.navy,0],[hh(m.heure),C.yel,C.navy,0],[(m.salleC||'Salle Omega').toUpperCase(),null,'#fff',1]];
+  let ps=46, ws; do{ jx.font=`${ps}px Anton`; ws=parts.map(p=>jx.measureText(p[0]).width+48); if(ws.reduce((s,v)=>s+v,0)+32<=1000) break; ps-=2; }while(ps>24);
+  let px=540-(ws.reduce((s,v)=>s+v,0)+32)/2; parts.forEach((p,i)=>{ jdPill(px,1632,ws[i],78,p[0],p[1],p[2],ps,p[3]); px+=ws[i]+16; }); }
+function regenJdDesc(){ const m=jd.m; if(!m) return; $('jdText').value=Description.jourDeMatch({team:m.team,opp:m.opp,date:m.date,heure:m.heure,salle:m.salleC,cup:m.cup},{seed:jd.seed,tags:$('jdTags').checked}); }
+// ---- choix des photos ----
+$('jdList').addEventListener('click',e=>{ const b=e.target.closest('.jdm-m'); if(!b) return; const m=jd.weeks[jd.w].list.find(x=>x.code===b.dataset.code); if(m) selectJdMatch(m); });
+$('jdPrev').addEventListener('click',()=>{ if(jd.w>0){ jd.w--; drawJdList(); } });
+$('jdNext').addEventListener('click',()=>{ if(jd.w<jd.weeks.length-1){ jd.w++; drawJdList(); } });
+$('jdBank').addEventListener('click',async e=>{ const del=e.target.closest('[data-del]');
+  if(del){ e.stopPropagation(); const k=del.dataset.del; if(!confirmInline(del,'Supprimer cette photo ?')) return; await idb.del(k); for(const c in jd.picks) jd.picks[c]=jd.picks[c].filter(p=>p.key!==k);
+    jd.bank=jd.bank.filter(p=>p.key!==k); drawJdBank(); drawJd(); return; }
+  const b=e.target.closest('.jdth'); if(!b) return; const p=jd.bank.find(x=>x.key===b.dataset.k); if(!p) return;
+  let list=jd.picks[jd.m.code].map(x=>({key:x.key,src:x.src}));
+  if(list.some(x=>x.key===p.key)) list=list.filter(x=>x.key!==p.key); else { list.push(p); if(list.length>2) list.shift(); }
+  for(const x of list) await jdLoad(x.src); jd.picks[jd.m.code]=jdPlace(list); jd.act=Math.max(0,list.length-1); drawJdBank(); drawJd(); });
+// import : un PNG sans fond garde sa transparence ; gardé sur ce téléphone seulement
+$('jdBank').addEventListener('change',async e=>{ if(e.target.id!=='jdFile') return; const f=e.target.files[0]; if(!f) return;
+  const d=await new Promise(r=>{ const fr=new FileReader(); fr.onload=async()=>{ const i=await img(fr.result); if(!i) return r(null); const s=Math.min(1,1400/Math.max(i.width,i.height)); const c=document.createElement('canvas'); c.width=Math.round(i.width*s); c.height=Math.round(i.height*s); c.getContext('2d').drawImage(i,0,0,c.width,c.height); r(/png|webp/.test(f.type)?c.toDataURL('image/png'):c.toDataURL('image/jpeg',.9)); }; fr.readAsDataURL(f); });
+  if(!d){ toast('Image illisible'); return; } const k=`__jdm:${slug(jd.m.team)}:${uid()}`; await idb.put(k,d); const p={key:k,src:d,own:1}; jd.bank.push(p);
+  let list=jd.picks[jd.m.code].map(x=>({key:x.key,src:x.src})); list.push(p); if(list.length>2) list.shift(); for(const x of list) await jdLoad(x.src);
+  jd.picks[jd.m.code]=jdPlace(list); jd.act=list.length-1; drawJdBank(); drawJd(); });
+// ---- placement au doigt ----
+{ const ptr=new Map(); let drag=null, pinch=null;
+  const pos=e=>{ const r=jcv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*JH/r.height}; };
+  const hit=c=>{ const b=jd.boxes||[]; for(let i=b.length-1;i>=0;i--){ const q=b[i]; if(q&&c.x>=q.x&&c.x<=q.x+q.w&&c.y>=q.y&&c.y<=q.y+q.h) return i; } return -1; };
+  const cur=()=>jd&&jd.m&&jd.picks[jd.m.code]&&jd.picks[jd.m.code][jd.act];
+  const zoom=k=>{ const p=cur(); if(!p) return; const cy=p.bottom-p.h/2; p.h=Math.min(2600,Math.max(250,p.h*k)); p.bottom=cy+p.h/2; drawJd(); };
+  jcv.addEventListener('pointerdown',e=>{ if(!jd||!jd.m) return; jcv.setPointerCapture(e.pointerId); const c=pos(e); ptr.set(e.pointerId,c);
+    if(ptr.size===1){ const i=hit(c); if(i>=0) jd.act=i; drag=cur()?{c}:null; }
+    if(ptr.size===2){ const [a,b]=[...ptr.values()]; pinch={d:Math.hypot(a.x-b.x,a.y-b.y)}; drag=null; } });
+  jcv.addEventListener('pointermove',e=>{ if(!ptr.has(e.pointerId)) return; const c=pos(e); ptr.set(e.pointerId,c); const p=cur(); if(!p) return;
+    if(pinch&&ptr.size===2){ const [a,b]=[...ptr.values()], d=Math.hypot(a.x-b.x,a.y-b.y); if(pinch.d>0) zoom(d/pinch.d); pinch.d=d; return; }
+    if(drag){ p.cx+=c.x-drag.c.x; p.bottom+=c.y-drag.c.y; drag.c=c; drawJd(); } });
+  const up=e=>{ ptr.delete(e.pointerId); if(ptr.size<2) pinch=null; if(!ptr.size) drag=null; };
+  jcv.addEventListener('pointerup',up); jcv.addEventListener('pointercancel',up);
+  jcv.addEventListener('wheel',e=>{ if(!cur()) return; e.preventDefault(); const i=hit(pos(e)); if(i>=0) jd.act=i; zoom(e.deltaY<0?1.06:1/1.06); },{passive:false});
+  $('jdBigger').addEventListener('click',()=>zoom(1.1)); $('jdSmaller').addEventListener('click',()=>zoom(1/1.1));
+  $('jdReset').addEventListener('click',()=>{ if(!jd||!jd.m) return; jd.picks[jd.m.code]=jdPlace(jd.picks[jd.m.code]); drawJd(); }); }
+$('jdAgain').addEventListener('click',()=>{ jd.seed++; regenJdDesc(); });
+$('jdCopy').addEventListener('click',()=>{ if($('jdText').value.trim()) copyText($('jdText').value); });
+$('jdSave').addEventListener('click',()=>{ if(!jd||!jd.m) return; copyForShare($('jdText').value);
+  jcv.toBlob(b=>{ if(!b) return; const f=new File([b],`jour-de-match-${slug(jd.m.team)}-${jd.m.date}.jpg`,{type:'image/jpeg'}), files=[f];
+    if(isTouch()&&navigator.canShare&&navigator.canShare({files})){ navigator.share({files}).catch(er=>{ if(er&&er.name==='AbortError') return; saveBlob(f); }); return; }
+    saveBlob(f); },'image/jpeg',.93); });
+$('homeJdm').addEventListener('click',()=>openJdm());
+
 // ---------- cadrage par défaut des photos d'équipe ----------
 // ✎ dans Réglages › Équipes : le studio affiche la photo de l'équipe, on la déplace / zoome, puis « Enregistrer ».
 let framing=null; // {teamId, snap}
@@ -836,10 +955,10 @@ $('homeSet').addEventListener('click',()=>{ openHome(false); openSettings(true);
 $('homeOpen').addEventListener('click',()=>openHome(true));
 $('hdrLogo').addEventListener('click',()=>openHome(true)); $('hdrLogo').style.cursor='pointer'; $('hdrLogo').title='Accueil';
 // ---------- navigation : chaque écran est une page avec sa propre adresse ----------
-// #accueil, #matchs, #planning, #reglages, #serie, #studio. Le bouton retour du téléphone revient
+// #accueil, #matchs, #planning, #jourdematch, #reglages, #serie, #studio. Le bouton retour du téléphone revient
 // à la page précédente ; une adresse peut être mise en favori (ex. …/#planning).
-const SHEETS={accueil:'accueil',matchs:'results',planning:'planning',reglages:'settings',serie:'series'};
-const OPEN={accueil:()=>openHome(true),matchs:()=>openResults(true),planning:()=>openPlanning(),reglages:()=>openSettings(true)};
+const SHEETS={accueil:'accueil',matchs:'results',planning:'planning',jourdematch:'jdm',reglages:'settings',serie:'series'};
+const OPEN={accueil:()=>openHome(true),matchs:()=>openResults(true),planning:()=>openPlanning(),jourdematch:()=>openJdm(),reglages:()=>openSettings(true)};
 let routing=false, depth=0; // depth : nombre de pages ouvertes dans l'appli depuis le démarrage
 const pageNow=()=>{ for(const [k,id] of Object.entries(SHEETS)) if(!$(id).hidden) return k; return 'studio'; };
 function closeAll(){ for(const [k,id] of Object.entries(SHEETS)) if(!$(id).hidden){ if(k==='serie'&&series){ saveSeries(); series=null; } $(id).hidden=true; }
