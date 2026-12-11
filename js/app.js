@@ -965,7 +965,12 @@ $('homeRes').addEventListener('click',()=>{ $('accueil').classList.add('pickres'
 $('homeResBack').innerHTML=$('homeOpen').innerHTML;
 $('homeResBack').addEventListener('click',()=>{ $('accueil').classList.remove('pickres'); $('homeRes').focus(); });
 $('homeResOne').addEventListener('click',()=>{ openHome(false); openResults(true); });
-$('homeResAll').addEventListener('click',async()=>{ ['fTeam','fWeek','fComp'].forEach(id=>$(id).value=''); openHome(false); openResults(true); await resLoading; startSeries(); });
+// la série s'ouvre directement depuis l'accueil (sans passer par la page Matchs)
+$('homeResAll').addEventListener('click',async()=>{ const b=$('homeResAll'); if(b.disabled) return; b.disabled=true; b.classList.add('busy');
+  try{ ['fTeam','fWeek','fComp'].forEach(id=>$(id).value=''); resShown=1; await loadResults();
+    if(!weekendCodes().length){ toast('Aucun match terminé à préparer'); return; }
+    await startSeries(); $('accueil').hidden=true; } // la série s'affiche par-dessus, puis on ferme l'accueil : pas d'écran intermédiaire
+  finally{ b.disabled=false; b.classList.remove('busy'); } });
 $('homePlan').addEventListener('click',()=>openPlanning());
 $('homeBlank').addEventListener('click',()=>{ openHome(false); newBlank(); });
 $('homeSet').addEventListener('click',()=>{ openHome(false); openSettings(true); });

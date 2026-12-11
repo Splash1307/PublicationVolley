@@ -342,6 +342,7 @@ button.frm{width:44px;padding:0;flex:none;font-size:20px;color:var(--sky)}
 body.on-page .wrap,body.on-page .top,body.on-page .serbar{visibility:hidden}
 /* accueil en page */
 #accueil .sheet-in{display:flex;flex-direction:column}
+#homeResAll.busy{opacity:.7;cursor:progress}
 #accueil.pickres .hmain,#accueil:not(.pickres) .rsub{display:none}
 #accueil .homeq{font-size:clamp(24px,3vw,32px);margin:18px 0 22px}
 @media(min-width:760px){
