@@ -600,7 +600,7 @@ async function resumeSeries(sv){
   if(sv.H&&sv.H!==H){ H=sv.H; document.querySelectorAll('[data-fmt]').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.fmt===H)); }
   openResults(false); $('series').hidden=false; document.body.classList.add('noscroll'); $('serTitle').textContent=series.label.replace('Week-end du ','Week-end ');
   if(sv.step===2) overview(); else { showStep(1); showItem(series.i); } }
-$('resResume').addEventListener('click',async()=>{ const sv=await savedSeries(); if(sv) resumeSeries(sv); });
+$('resResume').addEventListener('click',async()=>{ const sv=await savedSeries(); if(sv){ await resumeSeries(sv); $('accueil').hidden=true; } }); // le bandeau est sur l'accueil (Résultats)
 $('resDrop').addEventListener('click',()=>{ dropSeries(); toast('Série supprimée'); });
 $('serDrop').addEventListener('click',()=>{ $('series').hidden=true; document.body.classList.remove('noscroll'); $('serBar').hidden=true; dropSeries(); toast('Série supprimée'); });
 async function startSeries(){
@@ -663,7 +663,7 @@ $('serEdit').addEventListener('click',()=>{ if(series&&!series.items[series.i].s
 $('serReturn').addEventListener('click',()=>{ if(!series||series.editing==null) return; series.items[series.editing].snap=takeSnap(); series.editing0=series.editing; series.editing=null;
   activeText=null; adjusting=false; drawTextList(); syncMoveUI(); $('serBar').hidden=true; $('series').hidden=false; document.body.classList.add('noscroll');
   const k=series.editing0, from=series.editFrom; series.editFrom=null; if(from===1){ showStep(1); showItem(k); } else overview(); });
-$('serClose').addEventListener('click',()=>{ saveSeries(); $('series').hidden=true; document.body.classList.remove('noscroll'); series=null; toast('Série gardée : reprends-la depuis la page Matchs'); });
+$('serClose').addEventListener('click',()=>{ saveSeries(); $('series').hidden=true; document.body.classList.remove('noscroll'); series=null; toast('Série gardée : reprends-la depuis Accueil › Résultats'); });
 // tout télécharger : partage groupé sur téléphone (→ Photos), .zip sur ordinateur
 $('serAll').addEventListener('click',()=>{ const live=series.items.filter(x=>!x.skip&&x.blob); if(!live.length) return; copyForShare($('sText').value);
   const files=live.map(it=>new File([it.blob],itemName(it),{type:'image/jpeg'}));
@@ -961,7 +961,7 @@ const saved=restore(); fillTeams(saved&&saved.team); oppId=(saved&&saved.oppId)|
 // ---------- accueil : choisir Résultats ou Planning (après le code d'accès) ----------
 function openHome(v){ $('accueil').hidden=!v; document.body.classList.toggle('noscroll',v); if(v) $('accueil').classList.remove('pickres'); }
 // « Résultats » : choisir entre tout le week-end (série) et un seul match
-$('homeRes').addEventListener('click',()=>{ $('accueil').classList.add('pickres'); $('accueil').querySelector('.sheet-in').scrollTop=0; $('homeResAll').focus(); });
+$('homeRes').addEventListener('click',()=>{ drawResume(); $('accueil').classList.add('pickres'); $('accueil').querySelector('.sheet-in').scrollTop=0; $('homeResAll').focus(); });
 $('homeResBack').innerHTML=$('homeOpen').innerHTML;
 $('homeResBack').addEventListener('click',()=>{ $('accueil').classList.remove('pickres'); $('homeRes').focus(); });
 $('homeResOne').addEventListener('click',()=>{ openHome(false); openResults(true); });
@@ -1003,7 +1003,7 @@ new MutationObserver(()=>{ document.body.classList.toggle('on-page',pageNow()!==
 window.addEventListener('popstate',()=>{ $('plView').hidden=true; depth=Math.max(0,depth-1); route((location.hash||'#accueil').slice(1)); });
 // « ← » : revient à la page où on était avant (comme le bouton retour du téléphone), sinon à l'accueil
 ['resClose','plClose','setClose','serClose'].forEach(id=>$(id).addEventListener('click',e=>{ e.stopImmediatePropagation();
-  if(id==='serClose'&&series) toast('Série gardée : reprends-la depuis la page Matchs');
+  if(id==='serClose'&&series) toast('Série gardée : reprends-la depuis Accueil › Résultats');
   if(depth>0) history.back(); else route('accueil'); },true));
 route(location.hash&&location.hash!=='#studio'?location.hash.slice(1):'accueil'); // l'appli s'ouvre sur l'accueil (ou la page demandée)
 // ---------- mise à jour automatique ----------
