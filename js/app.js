@@ -962,6 +962,7 @@ const saved=restore(); fillTeams(saved&&saved.team); oppId=(saved&&saved.oppId)|
 function openHome(v){ $('accueil').hidden=!v; document.body.classList.toggle('noscroll',v); if(v) $('accueil').classList.remove('pickres'); }
 // « Résultats » : choisir entre tout le week-end (série) et un seul match
 $('homeRes').addEventListener('click',()=>{ $('accueil').classList.add('pickres'); $('accueil').querySelector('.sheet-in').scrollTop=0; $('homeResAll').focus(); });
+$('homeResBack').innerHTML=$('homeOpen').innerHTML;
 $('homeResBack').addEventListener('click',()=>{ $('accueil').classList.remove('pickres'); $('homeRes').focus(); });
 $('homeResOne').addEventListener('click',()=>{ openHome(false); openResults(true); });
 $('homeResAll').addEventListener('click',async()=>{ ['fTeam','fWeek','fComp'].forEach(id=>$(id).value=''); openHome(false); openResults(true); await resLoading; startSeries(); });
