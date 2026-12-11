@@ -165,6 +165,7 @@
     <button type="button" class="ghost homeblank hmain" id="homeBlank">+ Publication vierge</button>
     <!-- après « Résultats » : tout le week-end (série) ou un seul match -->
     <p class="homeq rsub">Résultats : quel post ?</p>
+    <div class="resume rsub" id="resSeries" hidden><span>Série en cours · <b id="resSeriesLbl"></b></span><span class="row"><button type="button" id="resDrop" class="ghost">Supprimer</button><button type="button" id="resResume" class="main">Reprendre</button></span></div>
     <button type="button" class="hcard hres rsub" id="homeResAll">
       <svg viewBox="0 0 24 24" width="44" height="44" aria-hidden="true"><path fill="currentColor" d="M4 6H2v14a2 2 0 0 0 2 2h14v-2H4V6zm16-4H8a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zm0 14H8V4h12v12zm-8.5-5.5 2 2.5 3-4 4 5H9l2.5-3.5z"/></svg>
       <span><b>Tout le week&#8209;end</b><small>Un visuel par match du dernier week-end, puis tout télécharger</small></span>
@@ -273,7 +274,6 @@
       <button type="button" class="close" id="resClose" aria-label="Retour au studio" hidden>←</button>
     </div>
     <p class="small resintro"><span id="resMaj"></span></p>
-    <div class="resume" id="resSeries" hidden><span>Série en cours · <b id="resSeriesLbl"></b></span><span class="row"><button type="button" id="resDrop" class="ghost">Supprimer</button><button type="button" id="resResume" class="main">Reprendre</button></span></div>
     <div class="filters">
       <label>Équipe<select id="fTeam"><option value="">Toutes les équipes</option></select></label>
       <label>Week-end<select id="fWeek"><option value="">Tous les week-ends</option></select></label>
