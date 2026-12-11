@@ -342,12 +342,14 @@ button.frm{width:44px;padding:0;flex:none;font-size:20px;color:var(--sky)}
 body.on-page .wrap,body.on-page .top,body.on-page .serbar{visibility:hidden}
 /* accueil en page */
 #accueil .sheet-in{display:flex;flex-direction:column}
+#accueil.pickres .hmain,#accueil:not(.pickres) .rsub{display:none}
 #accueil .homeq{font-size:clamp(24px,3vw,32px);margin:18px 0 22px}
 @media(min-width:760px){
   #accueil .hcard{flex-direction:column;align-items:flex-start;gap:14px;padding:34px 30px;min-height:240px}
   #accueil .hcard b{font-size:52px}
   #accueil .sheet-in{display:grid;grid-template-columns:1fr 1fr;column-gap:20px;align-content:start}
   #accueil .sheet-head,#accueil .homeq,#accueil .homeblank{grid-column:1/-1}
+  #accueil .hcard.rsub{min-height:min(46vh,420px)}
 }
 .tostudio{min-height:40px;padding:0 16px;border-radius:20px;font-size:15px}
 @media(max-width:480px){.hsub{display:none}}

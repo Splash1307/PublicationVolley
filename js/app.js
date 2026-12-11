@@ -528,9 +528,9 @@ function applyResult(m){
   openResults(false);
   toast(t?`${t.name} · match importé`:'Match importé : choisis l\'équipe');
   if(!t) $('team').focus(); }
-let resReturn=null;
+let resReturn=null, resLoading=Promise.resolve();
 function openResults(v){ $('results').hidden=!v; document.body.classList.toggle('noscroll',v);
-  if(v){ resShown=1; drawResume(); resReturn=document.activeElement; $('resClose').focus(); if(!results) drawResults(); loadResults(); } else if(resReturn&&resReturn.isConnected) resReturn.focus(); }
+  if(v){ resShown=1; drawResume(); resReturn=document.activeElement; $('resClose').focus(); if(!results) drawResults(); resLoading=loadResults(); } else if(resReturn&&resReturn.isConnected) resReturn.focus(); }
 $('resOpen').addEventListener('click',()=>openResults(true));
 $('resClose').addEventListener('click',()=>openResults(false));
 $('results').addEventListener('click',e=>{ if(e.target.id==='results') openResults(false); });
@@ -959,8 +959,12 @@ $('lockNow').addEventListener('click',()=>{ try{ localStorage.removeItem('griffo
 
 const saved=restore(); fillTeams(saved&&saved.team); oppId=(saved&&saved.oppId)||null; if(oppId!=='__free'&&!opps.some(o=>o.id===oppId)) oppId=(sortedOpps()[0]||{}).id||null; drawPicker(); drawTeams(); drawClubs(); sync();
 // ---------- accueil : choisir Résultats ou Planning (après le code d'accès) ----------
-function openHome(v){ $('accueil').hidden=!v; document.body.classList.toggle('noscroll',v); }
-$('homeRes').addEventListener('click',()=>{ openHome(false); openResults(true); });
+function openHome(v){ $('accueil').hidden=!v; document.body.classList.toggle('noscroll',v); if(v) $('accueil').classList.remove('pickres'); }
+// « Résultats » : choisir entre tout le week-end (série) et un seul match
+$('homeRes').addEventListener('click',()=>{ $('accueil').classList.add('pickres'); $('accueil').querySelector('.sheet-in').scrollTop=0; $('homeResAll').focus(); });
+$('homeResBack').addEventListener('click',()=>{ $('accueil').classList.remove('pickres'); $('homeRes').focus(); });
+$('homeResOne').addEventListener('click',()=>{ openHome(false); openResults(true); });
+$('homeResAll').addEventListener('click',async()=>{ ['fTeam','fWeek','fComp'].forEach(id=>$(id).value=''); openHome(false); openResults(true); await resLoading; startSeries(); });
 $('homePlan').addEventListener('click',()=>openPlanning());
 $('homeBlank').addEventListener('click',()=>{ openHome(false); newBlank(); });
 $('homeSet').addEventListener('click',()=>{ openHome(false); openSettings(true); });

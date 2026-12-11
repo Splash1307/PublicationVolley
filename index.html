@@ -148,20 +148,31 @@
       <h2 id="homeTitle">Studio Griffons</h2>
       <button type="button" class="gear" id="homeSet" aria-label="Réglages" title="Réglages"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6a.5.5 0 0 0 .1-.6l-2-3.5a.5.5 0 0 0-.6-.2l-2.5 1a7.3 7.3 0 0 0-1.7-1l-.4-2.6a.5.5 0 0 0-.5-.4h-4a.5.5 0 0 0-.5.4l-.4 2.7a7.3 7.3 0 0 0-1.7 1l-2.5-1a.5.5 0 0 0-.6.2l-2 3.4a.5.5 0 0 0 .1.6L4.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6a.5.5 0 0 0-.1.6l2 3.5c.1.2.4.3.6.2l2.5-1c.5.4 1.1.7 1.7 1l.4 2.6c0 .3.2.5.5.5h4c.3 0 .5-.2.5-.4l.4-2.7c.6-.3 1.2-.6 1.7-1l2.5 1c.2.1.5 0 .6-.2l2-3.5a.5.5 0 0 0-.1-.6L19.4 13zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></button>
     </div>
-    <p class="homeq">Que veux-tu publier ?</p>
-    <button type="button" class="hcard hres" id="homeRes">
+    <p class="homeq hmain">Que veux-tu publier ?</p>
+    <button type="button" class="hcard hres hmain" id="homeRes">
       <svg viewBox="0 0 24 24" width="44" height="44" aria-hidden="true"><path fill="currentColor" d="M19 3h-1V1h-2v2H8V1H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm0 16H5V9h14v10zM7 11h5v5H7z"/></svg>
       <span><b>Résultats</b><small>Matchs terminés : scores et visuels remplis tout seuls</small></span>
     </button>
-    <button type="button" class="hcard plan" id="homePlan">
+    <button type="button" class="hcard plan hmain" id="homePlan">
       <svg viewBox="0 0 24 24" width="44" height="44" aria-hidden="true"><path fill="currentColor" d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 16H5V10h14v10zM7 12h4v2H7zm0 4h4v2H7zm6-4h4v2h-4zm0 4h4v2h-4z"/></svg>
       <span><b>Planning</b><small>Matchs à venir du week-end : une image par jour</small></span>
     </button>
-    <button type="button" class="hcard jdm" id="homeJdm">
+    <button type="button" class="hcard jdm hmain" id="homeJdm">
       <svg viewBox="0 0 24 24" width="44" height="44" aria-hidden="true"><path fill="currentColor" d="M3 10v4a1 1 0 0 0 1 1h2l4 4V5L6 9H4a1 1 0 0 0-1 1zm13.5 2A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>
       <span><b>Jour de match</b><small>Une story par match à domicile, avec les joueurs détourés</small></span>
     </button>
-    <button type="button" class="ghost homeblank" id="homeBlank">+ Publication vierge</button>
+    <button type="button" class="ghost homeblank hmain" id="homeBlank">+ Publication vierge</button>
+    <!-- après « Résultats » : tout le week-end (série) ou un seul match -->
+    <p class="homeq rsub">Résultats : quel post ?</p>
+    <button type="button" class="hcard hres rsub" id="homeResAll">
+      <svg viewBox="0 0 24 24" width="44" height="44" aria-hidden="true"><path fill="currentColor" d="M4 6H2v14a2 2 0 0 0 2 2h14v-2H4V6zm16-4H8a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zm0 14H8V4h12v12zm-8.5-5.5 2 2.5 3-4 4 5H9l2.5-3.5z"/></svg>
+      <span><b>Tout le week&#8209;end</b><small>Un visuel par match du dernier week-end, puis tout télécharger</small></span>
+    </button>
+    <button type="button" class="hcard plan rsub" id="homeResOne">
+      <svg viewBox="0 0 24 24" width="44" height="44" aria-hidden="true"><path fill="currentColor" d="M19 3h-1V1h-2v2H8V1H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm0 16H5V9h14v10zM7 11h5v5H7z"/></svg>
+      <span><b>Un match</b><small>Choisis un match dans la liste</small></span>
+    </button>
+    <button type="button" class="ghost homeblank rsub" id="homeResBack">← Retour</button>
   </div>
 </div>
 <div class="sheet" id="planning" role="dialog" aria-modal="true" aria-labelledby="plTitle" hidden>
