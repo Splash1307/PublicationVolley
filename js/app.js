@@ -799,7 +799,7 @@ function saveBlob(file){ const u=URL.createObjectURL(file); const a=document.cre
 // Une story 1080×1920 par match à domicile : « MATCH DAY » en contour, 1 ou 2 joueurs détourés,
 // puis « JOUR DE MATCH », les deux logos, l'équipe et la date / l'heure / la salle.
 // Banque de joueurs détourés par équipe (assets/joueurs/…) + photos importées (gardées sur le téléphone).
-const JDM_BANK={'regionale masculine':{dir:'assets/joueurs/regionale-masculine/',n:12},'departementale feminine 1':{dir:'assets/joueurs/departementale-feminine-1/',n:11},'departementale feminine 2':{dir:'assets/joueurs/departementale-feminine-2/',n:6},'departementale masculine 2':{dir:'assets/joueurs/departementale-masculine-2/',n:18},'departementale masculine 3':{dir:'assets/joueurs/departementale-masculine-3/',n:6}};
+const JDM_BANK={'regionale masculine':{dir:'assets/joueurs/regionale-masculine/',n:12},'departementale feminine 1':{dir:'assets/joueurs/departementale-feminine-1/',n:11},'departementale feminine 2':{dir:'assets/joueurs/departementale-feminine-2/',n:6},'departementale masculine 2':{dir:'assets/joueurs/departementale-masculine-2/',n:18},'departementale masculine 3':{dir:'assets/joueurs/departementale-masculine-3/',n:6},'m15 feminine':{dir:'assets/joueurs/m15-feminine/',n:13}};
 const JH=1920, jcv=$('jdCanvas'), jx=jcv.getContext('2d');
 let jd=null; // {weeks, w, m, picks:{code:[{key,cx,bottom,h}]}, act, seed, bank:[{key,src}], imgs:{key:Image}, logos:{}}
 const bankKey=t=>norm(t).trim();
