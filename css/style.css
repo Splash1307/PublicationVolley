@@ -433,6 +433,7 @@ body.on-page .wrap,body.on-page .top,body.on-page .serbar{visibility:hidden}
 .jdh{font:700 19px 'Barlow Condensed',sans-serif;margin:18px 0 8px}
 .jdh small{font:600 14px Barlow,sans-serif;color:var(--mute)}
 .jdbank{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px}
+.jdgrp{grid-column:1/-1;font-size:14px;margin-top:4px}
 .jdth{position:relative;aspect-ratio:3/4;padding:0;border-radius:10px;border:2px solid var(--line);background:#16405f;overflow:hidden;min-height:0}
 .jdth img{width:100%;height:100%;object-fit:contain;display:block}
 .jdth[aria-pressed=true]{border-color:var(--yel);box-shadow:0 0 0 2px var(--yel) inset}
