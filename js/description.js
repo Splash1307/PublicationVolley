@@ -97,7 +97,7 @@
     const hh = h => (h || '').replace(':', 'h').replace(/h00$/, 'h');
     const day = d => { const x = new Date(d + 'T12:00'); return JOURS[x.getDay()].replace(/^./, c => c.toUpperCase()); };
     const multi = new Set(list.map(m => m.date)).size > 1;
-    const line = m => `• ${multi ? day(m.date) + ' ' : ''}${hh(m.heure)} · ${m.team} ${m.home ? 'vs' : 'chez'} ${m.home ? m.opp : ct(m.opp)}${m.cup ? ' (' + m.cup + ')' : ''}`;
+    const line = m => `• ${multi ? day(m.date) + ' ' : ''}${hh(m.heure)} · ${m.team} ${m.home ? 'vs' : 'chez'} ${m.home ? m.opp : ct(m.opp)}${m.cup ? ' (' + m.cup + ')' : ''}${m.derby ? ' 🔥 derby' : ''}`;
     const home = list.filter(m => m.home), away = list.filter(m => !m.home);
     out.push(pick(r, ['📅 LE PLANNING DU WEEK-END 📅', '🏐 LE PROGRAMME DU WEEK-END 🏐', `📅 Planning du week-end ${weekendText(list.map(m => m.date))} 📅`]));
     out.push('');
@@ -119,7 +119,8 @@
     const quand = soir ? 'ce soir' : 'aujourd\'hui';
     out.push(pick(r, ['🔥 JOUR DE MATCH 🔥', '🏐 C\'EST JOUR DE MATCH ! 🏐', '📣 MATCH DAY 📣']));
     out.push('');
-    out.push(pick(r, [`Notre équipe ${m.team} reçoit ${m.opp} ${quand} ! 💪`, `${m.team.replace(/^./, c => c.toUpperCase())} vs ${m.opp} : rendez-vous ${quand} ! 🏐`, `Grosse affiche ${quand} pour notre équipe ${m.team} face ${fa(m.opp)} ! 🔥`]));
+    if (m.derby) out.push(pick(r, [`Derby 100 % Aizenay ${quand} : la ${m.team} reçoit la ${m.opp} ! 💛💙`, `${quand.replace(/^./, c => c.toUpperCase())}, c'est derby à Aizenay : ${m.team} vs ${m.opp} ! 🔥`]));
+    else out.push(pick(r, [`Notre équipe ${m.team} reçoit ${m.opp} ${quand} ! 💪`, `${m.team.replace(/^./, c => c.toUpperCase())} vs ${m.opp} : rendez-vous ${quand} ! 🏐`, `Grosse affiche ${quand} pour notre équipe ${m.team} face ${fa(m.opp)} ! 🔥`]));
     if (m.cup) out.push(`🏆 ${m.cup}`);
     out.push('');
     out.push(`📅 ${dayText(m.date).replace(/^./, c => c.toUpperCase())}`);

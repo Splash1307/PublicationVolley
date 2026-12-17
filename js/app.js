@@ -72,7 +72,8 @@ const idb=(()=>{ let p=null; const open=()=>p||(p=new Promise((res,rej)=>{ try{ 
     get:k=>tx('readonly',st=>st.get(k)).catch(()=>null), put:(k,v)=>tx('readwrite',st=>st.put(v,k)).catch(()=>{}), del:k=>tx('readwrite',st=>st.delete(k)).catch(()=>{}) }; })();
 const img=src=>new Promise(r=>{ if(!src) return r(null); const i=new Image(); i.onload=()=>r(i); i.onerror=()=>r(null); i.src=src; });
 function shrink(file,max){ return new Promise(r=>{ const fr=new FileReader(); fr.onload=async()=>{ const i=await img(fr.result); if(!i) return r(null); const s=Math.min(1,max/Math.max(i.width,i.height)); const c=document.createElement('canvas'); c.width=Math.round(i.width*s); c.height=Math.round(i.height*s); c.getContext('2d').drawImage(i,0,0,c.width,c.height); r(c.toDataURL(max>800?'image/jpeg':'image/png',.9)); }; fr.readAsDataURL(file); }); }
-const curOpp=()=>oppId==='__free'?{name:$('opp').value,logo:null}:(opps.find(o=>o.id===oppId)||{name:'',logo:null});
+const ownTeamName=n=>!!n&&teams.some(t=>norm(t.name)===norm(n)); // derby : l'adversaire est une de nos équipes
+const curOpp=()=>oppId==='__free'?{name:$('opp').value,logo:ownTeamName($('opp').value)?(clubLogoData||DEFAULT_LOGO):null}:(opps.find(o=>o.id===oppId)||{name:'',logo:null});
 const curTeam=()=>teams.find(t=>t.id===$('team').value)||{name:'',id:null};
 const comp=()=>curTeam().name||'';
 let photoCache={};
@@ -476,7 +477,20 @@ function findOpp(m){ const n=norm(m.adversaire).replace(/[^a-z0-9]/g,''), base=n
   const key=o=>[o.name,...(o.aka||[])].map(x=>norm(x).replace(/[^a-z0-9]/g,''));
   return opps.find(o=>key(o).some(k=>k===n||k===base))
     || (!m.adversaire.includes(' / ')&&m.adversaireClub&&opps.find(o=>o.ffvb===m.adversaireClub)) || null; } // une entente partage le n° d'un club : pas par n°
-function oppLogo(m){ const o=findOpp(m); return o&&o.logo; }
+// derby : match entre deux équipes du club (ex. DF1 contre DF2). L'adversaire devient le nom de notre autre équipe
+// (même règle que scripts/resultats.mjs : n° d'équipe FFVB + poule).
+const CLUB_NO='0856001', isDerby=m=>!!m&&m.adversaireClub===CLUB_NO;
+function clubTeam(poule,name){ const n=(String(name).match(/AIZENAY(?:\s+VOLLEY-BALL)?\s+(\d)/i)||[])[1]; poule=poule||'';
+  if(/\(R2\)/.test(name)||poule==='R2M'||poule.startsWith('CM')) return 'Régionale Masculine';
+  if(poule==='DMA'||poule.startsWith('B1')) return n?`Départementale Masculine ${n}`:null;
+  if(poule==='DFA'||poule.startsWith('A1')) return `Départementale Féminine ${n||1}`;
+  if(poule==='8M1'||poule==='181') return 'M18 Masculine';
+  if(poule==='18A'||poule==='184') return 'M18 Féminine';
+  if(poule==='150') return 'M15 Féminine';
+  return null; }
+const derbyOpp=m=>m.adversaireEquipe||clubTeam(m.poule,m.adversaire)||cap(m.adversaire);
+const oppName=m=>isDerby(m)?derbyOpp(m):cap(m.adversaire);
+function oppLogo(m){ if(isDerby(m)) return clubLogoData||DEFAULT_LOGO; const o=findOpp(m); return o&&o.logo; }
 async function loadResults(){
   try{ const r=await fetch('data/resultats.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) throw 0; results=await r.json(); }
   catch(e){ results=results||{matchs:[],maj:null,erreur:true}; }
@@ -505,7 +519,7 @@ function drawResults(){ const box=$('resList'); if(!results){ box.innerHTML='<p 
       <span class="rbody">
         <span class="rside"><img src="${club}" alt=""><span>Griffons</span></span>
         <span class="rmid"><span class="rscore"><span class="${win?'hi':''}">${esc(a)}</span><i>-</i><span class="${win?'':'hi'}">${esc(b)}</span></span><span class="rsets">${sets}</span></span>
-        <span class="rside">${lg?`<img src="${lg}" alt="">`:'<span class="nologo">?</span>'}<span>${esc(cap(m.adversaire))}</span></span>
+        <span class="rside">${lg?`<img src="${lg}" alt="">`:'<span class="nologo">?</span>'}<span>${esc(oppName(m))}</span></span>
       </span>
       <span class="rfoot"><span>${fmtD(m.date)}${m.heure&&m.heure!=='00:00'?' · '+m.heure.replace(':','h'):''}</span><span>${m.domicile?'À domicile':'À l\'extérieur'}${m.salle?' · '+esc(cap(m.salle)):''}</span></span>
     </button>`; }).join('')).join('');
@@ -517,7 +531,7 @@ function fillFromMatch(m){
   kind='result'; document.querySelectorAll('[data-kind]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.kind==='result'));
   const t=m.equipe&&teams.find(x=>norm(x.name)===norm(m.equipe));
   if(t) $('team').value=t.id;
-  const o=findOpp(m); if(o){ oppId=o.id; } else { oppId='__free'; $('opp').value=cap(m.adversaire); }
+  const o=!isDerby(m)&&findOpp(m); if(o){ oppId=o.id; } else { oppId='__free'; $('opp').value=oppName(m); } // derby : notre autre équipe
   $('date').value=m.date; $('cupLabel').value=cupLabel(m);
   const nums=m.score.map(Number).filter(Number.isFinite); bestOf=nums.length&&Math.max(...nums)===2?3:5;
   document.querySelectorAll('[data-bo]').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.bo===bestOf));
@@ -693,12 +707,14 @@ const JOUR=['DIMANCHE','LUNDI','MARDI','MERCREDI','JEUDI','VENDREDI','SAMEDI'], 
 // un match du lundi au samedi va avec le samedi qui suit, un match du dimanche avec la veille
 const planWeekend=d=>{ const x=new Date(d+'T12:00'), k=x.getDay(); x.setDate(x.getDate()+(k===0?-1:6-k)); return x.toISOString().slice(0,10); };
 const hh=h=>(h||'').replace(':','H');
-function planMatch(m){ const o=findOpp(m), cup=isCup(m)?cupLabel(m):'';
+function planMatch(m){ if(isDerby(m)) return {...m, team:m.equipe||cap(m.aizenay), opp:derbyOpp(m), logo:clubLogoData||DEFAULT_LOGO, derby:true, cup:isCup(m)?cupLabel(m):'', salleC:cap(m.salle)};
+  const o=findOpp(m), cup=isCup(m)?cupLabel(m):'';
   const num=(m.adversaire.match(/\s(\d)\s*(\(.*\))?$/)||[])[1]; // « LES SABLES VOLLEY VENDEE 2 », « LA ROCHE 4 (Dép) » : on garde le n° d'équipe
   const opp=o?o.name+(num&&!o.name.endsWith(' '+num)?' '+num:''):cap(m.adversaire);
   return {...m, team:m.equipe||cap(m.aizenay), opp, logo:o&&o.logo, cup, salleC:cap(m.salle)}; }
 function buildWeeks(){ const today=new Date().toISOString().slice(0,10), weeks=[];
-  (results.aVenir||[]).filter(m=>m.date>=today).forEach(m=>{ const k=planWeekend(m.date); let w=weeks.find(x=>x.key===k); if(!w) weeks.push(w={key:k,days:[]});
+  const seen=new Set(); // un derby apparaît parfois deux fois dans l'export FFVB (une fois par équipe)
+  (results.aVenir||[]).filter(m=>m.date>=today&&!seen.has(m.code)&&seen.add(m.code)).forEach(m=>{ const k=planWeekend(m.date); let w=weeks.find(x=>x.key===k); if(!w) weeks.push(w={key:k,days:[]});
     let d=w.days.find(x=>x.date===m.date); if(!d) w.days.push(d={date:m.date,matches:[]}); d.matches.push(planMatch(m)); });
   weeks.forEach(w=>{ w.days.sort((a,b)=>a.date.localeCompare(b.date)); w.days.forEach(d=>d.matches.sort((a,b)=>a.heure.localeCompare(b.heure))); });
   return weeks.sort((a,b)=>a.key.localeCompare(b.key)); }
@@ -731,7 +747,7 @@ function drawDay(day,imgs,Hc=1350){ const W2=W; cv.width=W2; cv.height=Hc;
       txtA(hh(m.heure),110,cy+24*k,Math.round(64*k),C.navy,'left',200*k);
       const tx=110+Math.max(190,215*k);
       txtA(m.team.toUpperCase(),tx,cy-4*k-(m.cup?6:0),Math.round(36*k),C.navy,'left',820-tx);
-      const sub=(m.domicile?'vs ':'chez ')+m.opp+(!m.domicile||salles.length!==1?'  ·  '+m.salleC:'');
+      const sub=(m.derby?'Derby · ':'')+(m.domicile?'vs ':'chez ')+m.opp+(!m.domicile||salles.length!==1?'  ·  '+m.salleC:'');
       txtB(sub,tx,cy+28*k-(m.cup?6:0),Math.round(23*k),'#5a6774','left',820-tx);
       if(m.cup) txtB('🏆 '+m.cup,tx,cy+28*k+Math.round(22*k),Math.round(19*k),'#c58f12','left',820-tx);
       if(m.logo&&imgs[m.logo]) contain(imgs[m.logo],915,cy,100*k,88*k);
@@ -754,7 +770,7 @@ async function drawPlanning(){ const w=plan.weeks[plan.w]; $('plWeek').textConte
   $('plAll').disabled=false; $('plAll').textContent=plan.imgs.length>1?`Tout télécharger (${plan.imgs.length})`:'Télécharger';
   regenPlanDesc(); if(!$('plView').hidden) showPlanView(); }
 function regenPlanDesc(){ const w=plan.weeks[plan.w]; if(!w) return;
-  const list=w.days.flatMap(d=>d.matches).map(m=>({team:m.team,opp:m.opp,date:m.date,heure:m.heure,home:m.domicile,salle:m.salleC,cup:m.cup}));
+  const list=w.days.flatMap(d=>d.matches).map(m=>({team:m.team,opp:m.opp,date:m.date,heure:m.heure,home:m.domicile,salle:m.salleC,cup:m.cup,derby:m.derby}));
   $('plText').value=Description.planning(list,{seed:plan.seed,tags:$('plTags').checked}); }
 async function openPlanning(){ // la page s'affiche tout de suite, même si les matchs chargent encore
   $('planning').hidden=false; openResults(false); openHome(false); document.body.classList.add('noscroll');
@@ -878,12 +894,12 @@ function drawJd(){ const m=jd.m; if(!m) return; const picks=jd.picks[m.code]||[]
   jdCircleLogo(clubLogo,395,1475,65,'Griffons'); jdCircleLogo(m.logo&&jd.logos[m.logo],685,1475,65,m.opp);
   jx.save(); jx.textBaseline='middle'; jdText('VS',540,1480,66,'#px Anton',C.yel); jx.restore();
   // équipe · adversaire
-  jdText(`${shortTeam(m.team)} · ${m.opp}`.toUpperCase(),540,1600,42,"700 #px 'Barlow Condensed'",C.sky,'center',1000);
+  jdText(`${shortTeam(m.team)} · ${m.derby?shortTeam(m.opp):m.opp}`.toUpperCase(),540,1600,42,"700 #px 'Barlow Condensed'",C.sky,'center',1000);
   // date · heure · salle
   const x=new Date(m.date+'T12:00'), parts=[[`${['DIM.','LUN.','MAR.','MER.','JEU.','VEN.','SAM.'][x.getDay()]} ${String(x.getDate()).padStart(2,'0')}/${String(x.getMonth()+1).padStart(2,'0')}`,'#fff',C.navy,0],[hh(m.heure),C.yel,C.navy,0],[(m.salleC||'Salle Omega').toUpperCase(),null,'#fff',1]];
   let ps=46, ws; do{ jx.font=`${ps}px Anton`; ws=parts.map(p=>jx.measureText(p[0]).width+48); if(ws.reduce((s,v)=>s+v,0)+32<=1000) break; ps-=2; }while(ps>24);
   let px=540-(ws.reduce((s,v)=>s+v,0)+32)/2; parts.forEach((p,i)=>{ jdPill(px,1632,ws[i],78,p[0],p[1],p[2],ps,p[3]); px+=ws[i]+16; }); }
-function regenJdDesc(){ const m=jd.m; if(!m) return; $('jdText').value=Description.jourDeMatch({team:m.team,opp:m.opp,date:m.date,heure:m.heure,salle:m.salleC,cup:m.cup},{seed:jd.seed,tags:$('jdTags').checked}); }
+function regenJdDesc(){ const m=jd.m; if(!m) return; $('jdText').value=Description.jourDeMatch({team:m.team,opp:m.opp,date:m.date,heure:m.heure,salle:m.salleC,cup:m.cup,derby:m.derby},{seed:jd.seed,tags:$('jdTags').checked}); }
 // ---- choix des photos ----
 $('jdList').addEventListener('click',e=>{ const b=e.target.closest('.jdm-m'); if(!b) return; const m=jd.weeks[jd.w].list.find(x=>x.code===b.dataset.code); if(m) selectJdMatch(m); });
 $('jdPrev').addEventListener('click',()=>{ if(jd.w>0){ jd.w--; drawJdList(); } });

@@ -42,6 +42,9 @@ export function teamFor(poule, name) {
   return null;
 }
 
+// derby (deux équipes du club) : on note le nom de notre équipe adverse
+const derby = m => m.adversaireClub === CLUB ? { derby: true, adversaireEquipe: teamFor(m.poule, m.adversaire) } : {};
+
 export function parseExport(csv, { upcoming = false } = {}) {
   const lines = csv.split(/\r?\n/).filter(l => l.trim());
   const head = lines.shift().split(';').map(s => s.trim());
@@ -114,11 +117,12 @@ async function main() {
       maj: new Date().toISOString(), saison, source: 'FFVB - Gestion Sportive',
       matchs: matchs
         .filter(m => !seen.has(m.code) && seen.add(m.code)) // pas de doublon
-        .map(m => ({ ...m, competition: lab[`${m.entite}|${m.poule}`] || m.poule, equipe: teamFor(m.poule, m.aizenay) }))
+        .map(m => ({ ...m, competition: lab[`${m.entite}|${m.poule}`] || m.poule, equipe: teamFor(m.poule, m.aizenay), ...derby(m) }))
         .sort((a, b) => (b.date + b.heure).localeCompare(a.date + a.heure)),
       // matchs à venir (planning du week-end), du plus proche au plus lointain
       aVenir: aVenir
-        .map(m => ({ ...m, competition: lab[`${m.entite}|${m.poule}`] || m.poule, equipe: teamFor(m.poule, m.aizenay) }))
+        .filter(m => !seen.has('v' + m.code) && seen.add('v' + m.code)) // un derby (ex. DF1 contre DF2) sort une fois par équipe
+        .map(m => ({ ...m, competition: lab[`${m.entite}|${m.poule}`] || m.poule, equipe: teamFor(m.poule, m.aizenay), ...derby(m) }))
         .sort((a, b) => (a.date + a.heure).localeCompare(b.date + b.heure)),
     };
     console.log(`FFVB ${saison} : ${data.matchs.length} matchs terminés, ${data.aVenir.length} à venir.`);
