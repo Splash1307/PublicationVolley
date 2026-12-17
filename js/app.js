@@ -832,27 +832,30 @@ function drawJdList(){ const w=jd.weeks[jd.w]; $('jdWeek').textContent=w?wkLabel
   $('jdList').innerHTML=w.list.map(m=>`<button type="button" class="jdm-m" data-code="${esc(m.code)}" aria-pressed="${!!(jd.m&&jd.m.code===m.code)}"><b class="hr">${esc(hh(m.heure))}</b><span><b>${esc(m.team)}</b><small>${esc(fd(m.date))} · vs ${esc(m.opp)}</small></span>${m.logo?`<img src="${esc(m.logo)}" alt="">`:''}</button>`).join('');
   if(!jd.m||!w.list.some(m=>m.code===jd.m.code)) selectJdMatch(w.list[0],true); }
 async function jdLoad(src){ if(!jd.imgs[src]) jd.imgs[src]=await img(src); return jd.imgs[src]; }
-async function jdBankFor(team){ const b=JDM_BANK[bankKey(team)], out=[];
-  if(b) for(let i=1;i<=b.n;i++){ const src=b.dir+String(i).padStart(2,'0')+'.webp'; out.push({key:src,src}); }
-  const pre=`__jdm:${slug(team)}:`, all=await idb.all(); for(const k in all) if(k.startsWith(pre)) out.push({key:k,src:all[k],own:1});
+async function jdBankFor(team,grp){ const b=JDM_BANK[bankKey(team)], out=[];
+  if(b) for(let i=1;i<=b.n;i++){ const src=b.dir+String(i).padStart(2,'0')+'.webp'; out.push({key:src,src,grp}); }
+  const pre=`__jdm:${slug(team)}:`, all=await idb.all(); for(const k in all) if(k.startsWith(pre)) out.push({key:k,src:all[k],own:1,grp});
   return out; }
 // placement par défaut : un joueur centré, ou deux côte à côte
 function jdPlace(list){ return list.map((p,i)=>{ const im=jd.imgs[p.src]; if(!im) return null; const r=im.width/im.height;
   const [cx,bottom,mw,mh]=list.length===1?[540,1430,1150,1150]:(i===0?[290,1390,620,1100]:[790,1430,620,1150]);
   const h=Math.min(mh,mw/r); return {key:p.key,src:p.src,cx,bottom,h}; }).filter(Boolean); }
 async function selectJdMatch(m,quiet){ jd.m=m; document.querySelectorAll('.jdm-m').forEach(b=>b.setAttribute('aria-pressed',b.dataset.code===m.code));
-  $('jdEdit').hidden=false; jd.bank=await jdBankFor(m.team); $('jdNoBank').hidden=jd.bank.some(p=>!p.own);
-  if(!jd.picks[m.code]){ const first=jd.bank.filter(p=>!p.own); let p=[];
-    if(first.length){ const k=jdSeed(m.code)%first.length; await jdLoad(first[k].src); p=jdPlace([first[k]]); }
-    jd.picks[m.code]=p; }
+  $('jdEdit').hidden=false;
+  // derby : photos des deux équipes (une de chaque par défaut)
+  jd.bank=m.derby?[...await jdBankFor(m.team,shortTeam(m.team)),...(await jdBankFor(m.opp,shortTeam(m.opp))).filter(p=>!p.own)]:await jdBankFor(m.team);
+  $('jdNoBank').hidden=jd.bank.some(p=>!p.own);
+  if(!jd.picks[m.code]){ const sets=m.derby?[jd.bank.filter(p=>!p.own&&p.grp===shortTeam(m.team)),jd.bank.filter(p=>!p.own&&p.grp===shortTeam(m.opp))]:[jd.bank.filter(p=>!p.own)];
+    const chosen=sets.filter(l=>l.length).map(l=>l[jdSeed(m.code)%l.length]);
+    for(const c of chosen) await jdLoad(c.src); jd.picks[m.code]=jdPlace(chosen); }
   for(const p of jd.picks[m.code]) await jdLoad(p.src);
   if(m.logo&&!jd.logos[m.logo]) jd.logos[m.logo]=await img(m.logo);
   try{ await document.fonts.load('100px Anton'); await document.fonts.load("700 40px 'Barlow Condensed'"); }catch(e){}
   jd.act=Math.max(0,jd.picks[m.code].length-1); jd.seed=1; drawJdBank(); drawJd(); regenJdDesc();
   if(!quiet) $('jdEdit').scrollIntoView({behavior:'smooth',block:'start'}); }
 function drawJdBank(){ const picks=jd.picks[jd.m.code];
-  $('jdBank').innerHTML=jd.bank.map(p=>{ const n=picks.findIndex(x=>x.key===p.key);
-    return `<button type="button" class="jdth" data-k="${esc(p.key)}" aria-pressed="${n>=0}" aria-label="Photo de joueur${n>=0?' (choisie)':''}"><img src="${esc(p.src)}" alt="" loading="lazy">${n>=0?`<i>${n+1}</i>`:''}${p.own?`<span class="x" data-del="${esc(p.key)}" role="button" aria-label="Supprimer cette photo">✕</span>`:''}</button>`; }).join('')
+  $('jdBank').innerHTML=jd.bank.map((p,i)=>{ const n=picks.findIndex(x=>x.key===p.key);
+    return (p.grp&&(!i||jd.bank[i-1].grp!==p.grp)?`<b class="jdgrp">${esc(p.grp)}</b>`:'')+`<button type="button" class="jdth" data-k="${esc(p.key)}" aria-pressed="${n>=0}" aria-label="Photo de joueur${n>=0?' (choisie)':''}"><img src="${esc(p.src)}" alt="" loading="lazy">${n>=0?`<i>${n+1}</i>`:''}${p.own?`<span class="x" data-del="${esc(p.key)}" role="button" aria-label="Supprimer cette photo">✕</span>`:''}</button>`; }).join('')
     +`<label class="jdimp"><b>+</b>Importer<input type="file" id="jdFile" accept="image/*"></label>`; }
 // ---- dessin ----
 function jdText(t,x,y,size,font,color,align='center',maxW=980){ jx.save(); jx.fillStyle=color; jx.textAlign=align; let s=size; do{ jx.font=font.replace('#',s); if(jx.measureText(t).width<=maxW) break; s-=2; }while(s>14); jx.fillText(t,x,y); jx.restore(); return s; }
